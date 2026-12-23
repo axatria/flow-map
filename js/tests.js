@@ -89,3 +89,31 @@
     return running ||= suite().finally(() => { running = null; });
   }};
 })(window.App);
+
+// Prove isolate. Nessuna scrittura nell'archivio delle mappe.
+window.App.security.testAll=async function(){
+  const {security:s,model:m}=window.App,results=[];
+  const test=(name,ok)=>results.push({name,ok:!!ok});
+  const payload='<img src=x onerror=alert(1)> <script>alert(1)</script> <svg onload=alert(1)> " &';
+  const map=m.createMap({nodes:[m.createNode({text:payload,width:3000})]});
+  const svg=await App.export.build(map,'svg',{scale:1});
+  const doc=new DOMParser().parseFromString(await svg.text(),'image/svg+xml');
+  test('SVG testuale',!doc.querySelector('parsererror,script,foreignObject,[onload],[onerror]')&&doc.documentElement.textContent.includes('<img'));
+  const input=document.createElement('textarea');
+  document.body.append(input);
+  try{
+    const paste=new Event('paste',{cancelable:true,bubbles:true});
+    Object.defineProperty(paste,'clipboardData',{value:{getData:t=>t==='text/plain'?'Testo':'<b>Testo</b>'}});
+    input.dispatchEvent(paste);
+    test('Incolla solo testo',paste.defaultPrevented&&input.value==='Testo');
+  }finally{input.remove()}
+  test('Protocolli',['javascript:alert(1)','data:text/html,x','vbscript:x','file:///etc/passwd','blob:test'].every(v=>!s.sanitizeUrl(v))&&s.sanitizeUrl('https://example.com'));
+  test('Stili',!s.sanitizeColor('url(x)')&&!s.isValidFontFamily('font;display:none'));
+  test('Limite nodi',!m.validateMap({...map,nodes:Array(100000)}).ok);
+  test('Messaggi',!s.message({maps:[],type:'map:saved'}));
+  test('Chiavi riservate',s.hasPrototypePollutionKeys(JSON.parse('{"nested":{"__proto__":{}}}')));
+  const file=m.serializeMap(map);file.map.title+='!';
+  test('Checksum',!m.tryImport(file).ok);
+  console.table(results);
+  return {ok:results.every(r=>r.ok),results};
+};

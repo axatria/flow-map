@@ -42,6 +42,7 @@
   }
 
   function scene(map, background) {
+    map=App.security.cleanMap(map);
     if (!map?.nodes.length) throw Error('Aggiungi almeno un nodo alla mappa da esportare.');
     const svg = document.createElementNS(ns, 'svg');
     const lookup = new Map(map.nodes.map(n => [n.id, n]));
@@ -91,6 +92,10 @@
       group.prepend(rect);
     }
     frame(svg, x,y,w,h,1);
+    if(svg.querySelector('script,foreignObject,iframe,object,embed,animate,set'))throw Error('SVG non valido.');
+    for(const el of svg.querySelectorAll('*'))for(const attr of el.attributes){
+      if(/^on/i.test(attr.name)||attr.localName==='href'&&!/^data:image\/(png|jpeg|webp);base64,/.test(attr.value))throw Error('Attributo SVG non valido.');
+    }
     return {svg,x,y,w,h,map};
   }
 
@@ -135,22 +140,6 @@
     const cols = Math.ceil(s.w*unit/aw-1e-9), rows = Math.ceil(s.h*unit/ah-1e-9);
     return {w,h,top,aw,ah,cols,rows,unit,count:cols*rows};
   }
-  let loading;
-  function library() {
-    if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
-    if (!loading) loading = new Promise(resolve => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.0/dist/jspdf.umd.min.js';
-      script.referrerPolicy = 'no-referrer';
-      const finish = () => resolve(window.jspdf?.jsPDF);
-      script.onload = script.onerror = finish;
-      document.head.append(script);
-      setTimeout(finish,5000);
-    });
-    return loading;
-  }
-
-  // In assenza della CDN, ogni pagina JPEG diventa un oggetto immagine PDF.
   function offlinePDF(p, images, title) {
     const parts = [], offsets = [0];
     let size = 0;
@@ -191,10 +180,8 @@
   async function pdf(s,o) {
     const p = plan(s,o);
     if (p.count>100) throw Error('Oltre 100 pagine. Scegli pagina unica o un formato più grande.');
-    const PDF = await library();
-    const doc = PDF && new PDF({format:o.format,orientation:o.orientation,unit:'mm',compress:true});
     const images = [], title = s.map.title || 'Mappa';
-    if (o.metadata) doc?.setProperties({title,creator:'Flow Map',subject:day()});
+
     const density = 8; // 203 dpi
     const c = canvas(p.w*density,p.h*density), ctx = c.getContext('2d');
     ctx.scale(density,density);
@@ -217,12 +204,9 @@
         const jpeg = await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.97));
         if (!jpeg) throw Error('Errore durante la creazione della pagina.');
         const bytes = new Uint8Array(await jpeg.arrayBuffer());
-        if (doc) {
-          if (i) doc.addPage(o.format,o.orientation);
-          doc.addImage(bytes,'JPEG',0,0,p.w,p.h);
-        } else images.push({bytes,width:c.width,height:c.height});
+        images.push({bytes,width:c.width,height:c.height});
       }
-      return doc ? doc.output('blob') : offlinePDF(p,images,o.metadata && title);
+      return offlinePDF(p,images,o.metadata && title);
     } finally { c.width = 0; }
   }
 

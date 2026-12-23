@@ -325,8 +325,8 @@
     document.addEventListener('keyup', e => { if (e.code === 'Space') { space = false; svg.classList.remove('is-panning'); } });
     window.addEventListener('blur', () => { space = false; svg.classList.remove('is-panning'); });
     mini.addEventListener('pointerdown', e => { e.preventDefault(); const p = mini.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const ctm = mini.getScreenCTM(); if (ctm) { const w = p.matrixTransform(ctm.inverse()); center(w.x, w.y); } });
-    search.addEventListener('input', () => updateSearch());
-    search.addEventListener('keydown', e => { if (e.key === 'Enter' && matches.length) { e.preventDefault(); matchIndex = (matchIndex + (e.shiftKey ? -1 : 1) + matches.length) % matches.length; centerOn(matches[matchIndex]); document.getElementById('search-status').textContent = `${matchIndex + 1} di ${matches.length}`; } });
+    search.addEventListener('input', App.utils.debounce(()=>updateSearch(),100));
+    search.addEventListener('keydown', e => { if(e.key==='Enter')updateSearch(false); if (e.key === 'Enter' && matches.length) { e.preventDefault(); matchIndex = (matchIndex + (e.shiftKey ? -1 : 1) + matches.length) % matches.length; centerOn(matches[matchIndex]); document.getElementById('search-status').textContent = `${matchIndex + 1} di ${matches.length}`; } });
     let width=svg.clientWidth,height=svg.clientHeight;
     function resize(){
       const w=svg.clientWidth,h=svg.clientHeight;

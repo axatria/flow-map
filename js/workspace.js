@@ -30,7 +30,7 @@
   }
   function duplicate(id) {
     const source = find(id); if (!source) return;
-    const map = clone(source); map.id = App.utils.uuid(); map.title += ' (copia)';
+    const map = clone(source); map.id = App.utils.uuid(); map.title = map.title.slice(0,172)+' (copia)';
     App.state.maps.push(map); const info = ensure(map); info.dirty = true;
     App.state.activeMapId = map.id; changed();
   }
@@ -38,10 +38,11 @@
   async function save(id) {
     const map = find(id); if (!map || !App.sync.canWrite(id)) return false;
     const file = App.model.serializeMap(map), snapshot = file.map;
+    const blob = new Blob([JSON.stringify(file)], { type: 'application/json' });
+    if(blob.size>App.security.SECURITY_LIMITS.maxFileSizeBytes){App.security.warn('Mappa oltre 32 MiB. Riduci le immagini.');return false;}
     try { await App.storage.saveMap(snapshot, true); } catch (_) { return false; }
-    const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
-    link.download = (map.title.replace(/[\\/:*?"<>|]/g, '_') || 'mappa') + '.mappa';
+    link.download = App.security.validateFileName(map.title,'mappa');
     link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 
     const info = ensure(map); info.baseline = snapshot; info.dirty = JSON.stringify(map) !== JSON.stringify(snapshot); changed(); return true;

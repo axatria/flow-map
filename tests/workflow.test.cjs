@@ -56,7 +56,7 @@ async function boot(t, indexedDB=database()) {
     showSaveFilePicker:async () => ({createWritable:async()=>({write(blob){env.file=blob;},close(){}})})
   });
   env.window = env;
-  for (const name of ['main','utils','state','events','model','storage','nodes','workspace','fileio'])
+  for (const name of ['main','utils','security','state','events','model','storage','nodes','workspace','fileio'])
     vm.runInContext(fs.readFileSync(__dirname+'/../js/'+name+'.js','utf8'),env,{filename:name+'.js'});
   const a = env.App;
   a.editor = {getSelection:()=>[]};
@@ -192,4 +192,38 @@ test('Annulla conserva le ultime cento operazioni anche dopo cambi di scheda',as
   a.workspace.activate(y.id);
   a.nodes.undo();
   assert.equal(y.title,'Mappa 2');
+});
+test('Importazione con stili non validi isolata in sola lettura',async t=>{
+  const {a,notice}=await boot(t), original=a.nodes.active();
+  const data=a.model.serializeMap({...original,nodes:[a.model.createNode()]});
+  Object.assign(data.map.nodes[0],{shape:'invalid',color:'url(x)',font:'x;y',unknown:true});
+  data.checksum=a.model.checksum(data.map);
+  const copy=await a.fileio.importMapFile(file(data));
+  assert.notEqual(copy.id,original.id);
+  assert.equal(original.nodes.length,0);
+  assert.equal(copy.nodes[0].shape,'rounded');
+  assert.equal(copy.nodes[0].color,'#DBEAFE');
+  assert.equal(copy.nodes[0].font,undefined);
+  assert.equal(a.sync.canWrite(copy.id),false);
+  assert.match(notice.textContent,/Sola lettura.*shape/);
+});
+test('File eccessivo bloccato prima della lettura',async t=>{
+  const {a}=await boot(t);let read=false;
+  const f={size:33554433,text(){read=true}};
+  assert.equal(await a.fileio.importMapFile(f),null);
+  assert.equal(await a.fileio.importWorkspaceFile(f),null);
+  assert.equal(read,false);
+});
+test('Ciclo gerarchico conservato e segnalato',async t=>{
+  const {a}=await boot(t),m=a.model;
+  const nodes=[m.createNode(),m.createNode()];
+  const edges=nodes.map((n,i)=>m.createEdge({source:n.id,target:nodes[1-i].id,relationType:'hierarchical'}));
+  const copy=await a.fileio.importMapFile(file(m.serializeMap(m.createMap({nodes,edges}))));
+  assert.equal(copy.edges.length,2);
+  assert.equal(a.sync.canWrite(copy.id),false);
+});
+test('Un titolo troppo lungo lascia intatta la mappa',async t=>{
+  const {a}=await boot(t),m=a.nodes.active(),before=JSON.stringify(m);
+  a.workspace.rename(m.id,'x'.repeat(181));
+  assert.equal(JSON.stringify(m),before);
 });

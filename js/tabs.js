@@ -104,7 +104,7 @@
   function init() {
     dialog = document.getElementById('close-dialog');
     dialog.addEventListener('close', () => { const resolve = resolveDialog; resolveDialog = null; if (resolve) resolve(dialog.returnValue || 'cancel'); });
-    document.getElementById('map-filter').addEventListener('input', render);
+    document.getElementById('map-filter').addEventListener('input', App.utils.debounce(render,100));
     document.getElementById('new-map').addEventListener('click', () => App.workspace.create());
     document.getElementById('save-map').addEventListener('click', () => App.workspace.save(App.state.activeMapId));
     render();

@@ -15,7 +15,7 @@
   } catch (_) {}
   if (channel) channel.onmessage = event => receive(event.data);
   window.addEventListener('storage', event => {
-    if (event.key !== name || !event.newValue) return;
+    if (event.key !== name || !event.newValue || event.newValue.length>1000000) return;
     try { receive(JSON.parse(event.newValue)); } catch (_) {}
   });
 
@@ -36,7 +36,7 @@
   }
 
   function receive(msg) {
-    if (suspended || !msg || msg.from === me || !Array.isArray(msg.maps)) return;
+    if (suspended || !App.security.message(msg) || msg.from === me || !Array.isArray(msg.maps)) return;
     if (msg.maps.length) peers.set(msg.from, {maps:msg.maps, seen:Date.now()});
     else peers.delete(msg.from);
     renderPeers();
@@ -67,11 +67,11 @@
       request.onsuccess = () => {
         try {
           const record = request.result;
-          if (record) App.model.verifiedJSON(record.map);
+          if (record) App.security.verifyEntry(record,id);
           const next = action(record);
           if (next) store.put(next);
           done(next || record);
-        } catch (error) { console.error(error); tx.abort(); }
+        } catch (error) { if(App.debug)console.error('Record locale non valido'); tx.abort(); }
       };
     });
   }

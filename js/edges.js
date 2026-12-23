@@ -4,7 +4,7 @@
   function create(source, target) {
     const m = App.nodes.active(); if (!m || !App.sync.canWrite(m.id) || source === target || !m.nodes.some(n => n.id === source) || !m.nodes.some(n => n.id === target)) return null;
     const edge = App.model.createEdge({source, target, relationType:'hierarchical', lineStyle:'solid'});
-    App.nodes.change(map => map.edges.push(edge)); App.editor.select('edge', edge.id, false); return edge;
+    if(App.nodes.change(map => map.edges.push(edge))===false)return null; App.editor.select('edge', edge.id, false); return edge;
   }
   function init() {
     const svg = document.getElementById('canvas'); let drag = null;

@@ -2,6 +2,14 @@
 
 Numerazione interna retrospettiva basata sui moduli. Il formato .mappa resta 1.0.
 
+## Modulo 15 · Sicurezza dei dati · 24 dicembre 2026
+
+Estensione del progetto successiva al modulo 17. Conservata la voce storica del modulo 15 dedicata a nodi e tabelle.
+
+- Validazione di testo, URL, stili, mappe, backup, dati locali e notifiche tra schede.
+- Limiti di dimensione e complessità, recupero in sola lettura, CSP e PDF interamente locale.
+- Test di regressione, guida alla verifica e filtri per i file personali prima del caricamento su GitHub.
+
 ## Modulo 17 · 21 dicembre 2026
 
 - Apertura su rete locale con QR generato sul Mac a ogni avvio Wi-Fi.

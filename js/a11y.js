@@ -26,7 +26,7 @@
   }
   const media = matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
-    const mode = form.elements.theme.value;
+    const mode = App.security.sanitizeEnum(form.elements.theme.value,['light','dark','system'],'light');
     App.state.settings.theme = mode;
     root.dataset.theme = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
     try { localStorage.setItem('flow-theme',mode); } catch {}

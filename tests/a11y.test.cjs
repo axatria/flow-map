@@ -27,6 +27,7 @@ function setup() {
     state:{get settings(){return this.preferences},preferences:{theme:'dark'}},nodes:{active:()=>map,change:fn=>fn(map)},sync:{canWrite:()=>true},
     bus:{on:(name,fn)=>events[name]=fn},storage:{saveSettings:async p=>{App.saved=p}},ready:Promise.resolve()
   };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../js/security.js'),'utf8'),{window:{App},document});
   vm.runInNewContext(source,{window:{App},matchMedia:()=>element("media"),Event,document:Object.assign(document,{dispatchEvent(){}}),setTimeout,clearTimeout});
   const key=(key,opts={})=>document.keydown({target:element('canvas'),key,preventDefault(){},stopPropagation(){},...opts});
   return {App,element,form,map,key,events};
@@ -92,7 +93,7 @@ test('Tema Sistema segue il dispositivo e conserva la preferenza dopo il riprist
 });
 
 test('Il testo non cattura il puntatore. Il bordo sposta il nodo da 4 px e Annulla lo ripristina',()=>{
-  const listeners={},controls={},map={id:'a',nodes:[{id:'n',x:10,y:15}],edges:[]};
+  const listeners={},controls={},map={id:'a',title:'Mappa',nodes:[{id:'n',text:'',x:10,y:15}],edges:[]};
   let captures=0,selection=[],frame,paints=0;
   const svg={dataset:{},addEventListener(k,f){listeners[k]=f},setPointerCapture(){captures++}};
   controls.canvas=svg;
@@ -103,6 +104,7 @@ test('Il testo non cattura il puntatore. Il bordo sposta il nodo da 4 px e Annul
     toWorld:(x,y)=>({x,y}),getViewport:()=>({zoom:1}),snapPoint:p=>p,
     redraw(){paints++;},getOverlay:()=>({replaceChildren(){}})
   }};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../js/security.js'),'utf8'),{window:{App},document});
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/nodes.js'),'utf8'),{window:{App,addEventListener(){}},document,requestAnimationFrame(fn){frame=fn;return 1;},cancelAnimationFrame(){frame=null;}});
   listeners.DOMContentLoaded();
   function send(type,x,text=false){

@@ -7,7 +7,10 @@ global.addEventListener = () => {};
 global.document = {addEventListener(){}, getElementById(){return null;}};
 global.App = {};
 const base=path.resolve(process.argv[2] || path.join(__dirname,'..'));
-for (const name of ['utils','model','state','events','nodes','layouts','layouts.test']) require(path.join(base,'js',name+'.js'));
+for (const name of ['utils','security','model','state','events','nodes','layouts','layouts.test']) {
+  const file=path.join(base,'js',name+'.js');
+  if(name!=='security'||require('node:fs').existsSync(file))require(file);
+}
 App.editor={getSelection:()=>[]};
 App.ready=Promise.resolve();
 require(path.join(base,'js/workspace.js'));

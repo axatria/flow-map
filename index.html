@@ -4,13 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      const mode = localStorage.getItem('flow-theme') || 'light';
-      document.documentElement.dataset.theme = mode === 'system' ?
-        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
-    } catch { document.documentElement.dataset.theme = 'light'; }
-  </script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <script src="js/theme-init.js"></script>
   <title>Flow Map</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -18,6 +13,7 @@
   <link rel="stylesheet" href="css/present.css">
   <script defer src="js/main.js"></script>
   <script defer src="js/utils.js"></script>
+  <script defer src="js/security.js"></script>
   <script defer src="js/model.js"></script>
   <script defer src="js/model.test.js"></script>
   <script defer src="js/state.js"></script>
@@ -86,8 +82,8 @@
       <select id="export-as" aria-label="Esporta come">
         <option value="">Esporta come</option>
         <option>PDF</option><option>PNG</option><option>SVG</option>
-      </select><button id="open-file" type="button">Apri file</button><button id="backup-workspace" type="button">Backup workspace</button><input id="file-input" type="file" hidden><label class="canvas-search">Cerca nella mappa <input id="canvas-search" type="search" placeholder="Testo, note o tag" aria-describedby="search-status"></label><span id="search-status" role="status" aria-live="polite"></span></div><button id="present-start" type="button" aria-haspopup="dialog" aria-controls="presentation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v5m-4 0h8M10 8l4 2-4 2z"/></svg>Presenta</button></header>
-    <aside id="left-panel" class="sidebar sidebar--left" aria-label="Pannello strumenti"><button class="panel-close" type="button" data-close-panel>Chiudi pannello</button><div hidden><button id="new-node" type="button">Nuovo nodo</button><button id="undo" type="button">Annulla</button><button id="redo" type="button">Ripeti</button><button id="new-map" type="button">Nuova mappa</button></div><h2>Mappe aperte</h2><label>Cerca <input id="map-filter" type="search"></label><ul id="map-list"></ul><h2>Mappe aperte in altre schede</h2><ul id="remote-maps"></ul></aside>
+      </select><button id="open-file" type="button">Apri file</button><button id="backup-workspace" type="button">Backup workspace</button><input id="file-input" type="file" hidden><label class="canvas-search">Cerca nella mappa <input id="canvas-search" type="search" maxlength="200" placeholder="Testo, note o tag" aria-describedby="search-status"></label><span id="search-status" role="status" aria-live="polite"></span></div><button id="present-start" type="button" aria-haspopup="dialog" aria-controls="presentation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v5m-4 0h8M10 8l4 2-4 2z"/></svg>Presenta</button></header>
+    <aside id="left-panel" class="sidebar sidebar--left" aria-label="Pannello strumenti"><button class="panel-close" type="button" data-close-panel>Chiudi pannello</button><div hidden><button id="new-node" type="button">Nuovo nodo</button><button id="undo" type="button">Annulla</button><button id="redo" type="button">Ripeti</button><button id="new-map" type="button">Nuova mappa</button></div><h2>Mappe aperte</h2><label>Cerca <input id="map-filter" type="search" maxlength="200"></label><ul id="map-list"></ul><h2>Mappe aperte in altre schede</h2><ul id="remote-maps"></ul></aside>
     <section class="canvas-area"><nav id="map-tabs" role="tablist" aria-label="Schede delle mappe"></nav>
       <div id="sync-banner" role="status" hidden>
         <span id="sync-message"></span>
