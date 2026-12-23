@@ -8,7 +8,7 @@ global.document = {
   addEventListener() {},
   createElement: () => ({getContext: () => ({measureText: text => ({width:text.length*10})})})
 };
-for (const name of ['utils','model','model.test','layouts','layouts.test']) require('../js/'+name+'.js');
+for (const name of ['utils','security','model','model.test','layouts','layouts.test']) require('../js/'+name+'.js');
 test('Modello e file di esempio', () => {
   assert.ok(App.model.testAll().ok);
   assert.ok(App.model.deserializeMap(fs.readFileSync(__dirname+'/../esempi/Reti.mappa','utf8')).nodes.length);

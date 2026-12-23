@@ -7,7 +7,7 @@ const env=vm.createContext({App:{},crypto,TextEncoder,document:{
   createElement:()=>({getContext:()=>({measureText:s=>({width:s.length*10})})})
 }});
 env.window=env;
-for(const name of ['utils','model','events','editor'])
+for(const name of ['utils','security','model','events','editor'])
   vm.runInContext(fs.readFileSync(__dirname+'/../js/'+name+'.js','utf8'),env);
 const {editor,model}=env.App;
 test('Il testo lungo cresce in altezza e torna compatto dopo la sostituzione',()=>{

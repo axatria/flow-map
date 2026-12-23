@@ -27,7 +27,7 @@ async function test(fallback) {
     function load(name) {
       vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8'),env);
     }
-    for (const module of ['main','utils','model','state','events','nodes']) load(module);
+    for (const module of ['main','utils','security','model','state','events','nodes']) load(module);
     const app = env.App;
     app.editor = {render(){},getSelection:()=>[],snapPoint:p=>p,select(){}};
     app.tabs = {render(){},confirmClose:async ()=>'discard'};

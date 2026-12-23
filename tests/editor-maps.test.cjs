@@ -34,7 +34,7 @@ test('Modifica locale e cambio scheda mantengono isolati SVG, selezione e zoom',
       createElement:()=>({getContext:()=>({measureText:s=>({width:s.length*8})})}),
       addEventListener:(name,fn)=>{if(name==='DOMContentLoaded')init=fn;}}});
   env.window=env;
-  for(const name of ['utils','model','state','events','nodes','editor'])
+  for(const name of ['utils','security','model','state','events','nodes','editor'])
     vm.runInContext(fs.readFileSync(__dirname+'/../js/'+name+'.js','utf8'),env);
   const a=env.App,e=a.editor;
   const nodes=Array.from({length:500},(_,i)=>a.model.createNode({x:i*200}));

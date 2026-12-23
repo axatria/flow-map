@@ -26,7 +26,7 @@ function setup(clock = performance) {
   document.documentElement = el();
   const env = vm.createContext({document, App: {}, AbortController, TextEncoder, structuredClone, setInterval, clearInterval, performance:clock});
   env.window = env;
-  for (const name of ['utils','model','present-view','present']) vm.runInContext(read('js/' + name + '.js'),env);
+  for (const name of ['utils','security','model','present-view','present']) vm.runInContext(read('js/' + name + '.js'),env);
   const { App } = env, map = App.model.deserializeMap(read('esempi/Reti.mappa'));
   App.state = {activeMapId: map.id};
   App.workspace = {find: id => id === map.id ? map : null};
