@@ -38,7 +38,7 @@
     const message = quota
       ? 'Spazio di archiviazione esaurito. Esporta un backup delle mappe e libera spazio nel browser.'
       : 'Impossibile accedere all’archivio locale: ' + (error && error.message || 'errore sconosciuto');
-    console.error(message, error);
+    if(App.debug)console.error(quota?'Quota superata':'Archivio non disponibile');
     App.bus.emit('storage:error', { error, message });
     const notice = document.getElementById('storage-notice');
     if (notice) { notice.textContent = message; notice.hidden = false; }
@@ -97,7 +97,7 @@
   }
   async function loadMap(id) {
     const entry = await read('maps', id);
-    return entry ? App.model.deserializeMap(entry.map) : null;
+    return entry ? App.security.verifyEntry(entry,id) : null;
   }
   function listMaps() {
     return transaction(['maps'], 'readonly', (tx, done) => {
@@ -172,29 +172,32 @@
 
   async function restore() {
     const [workspace, settings] = await Promise.all([loadWorkspace(), loadSettings()]);
-    if (settings) App.state.preferences = settings;
+    if(settings)try{App.state.preferences=App.security.preferences(settings,()=>{});}catch{App.security.warn('Preferenze locali ignorate.');}
     if (workspace) {
       const ids = Array.isArray(workspace.maps) ? workspace.maps.map(item => typeof item === 'string' ? item : item.id) : [];
+      if(ids.length>500||!ids.every(App.security.sanitizeId)||new Set(ids).size!==ids.length)throw Error('Schede salvate non valide.');
       const metadata = Object.create(null);
       // Limita le letture contemporanee e conserva l'ordine delle schede.
       const maps = [];
       for (let i=0;i<ids.length;i+=4) {
         const batch = await Promise.all(ids.slice(i,i+4).map(id=>read('maps',id)));
-        for (const entry of batch) {
+        for (const [j,entry] of batch.entries()) {
           if (!entry) continue;
-          const map = App.model.deserializeMap(entry.map);
-          const old = Object.hasOwn(workspace.metadata||{},map.id) ? workspace.metadata[map.id] : {};
+          let map;
+          try{map=App.security.verifyEntry(entry,ids[i+j]);}
+          catch{report(Error('Una mappa non valida è rimasta in archivio.'));continue;}
+          const old = App.security.isPlainObject(workspace.metadata?.[map.id]) ? workspace.metadata[map.id] : {};
           const dirty = entry.dirty ?? old.dirty ?? false;
           metadata[map.id] = {
-            ...old, dirty, pinned:!!old.pinned, modifiedAt:entry.updatedAt || old.modifiedAt,
-            baseline:(dirty && (entry.baseline || old.baseline)) || App.nodes.snapshot(map)
+            readOnly:old.readOnly===true, dirty:!!dirty, pinned:!!old.pinned, modifiedAt:entry.updatedAt || old.modifiedAt,
+            baseline:(dirty && (entry.baseline || (old.baseline?.id===map.id && App.model.validateMap(old.baseline).ok && App.security.cleanMap(old.baseline)))) || App.nodes.snapshot(map)
           };
           maps.push(map);
         }
       }
       App.state.maps = maps;
       App.state.activeMapId = maps.some(map => map.id === workspace.activeMapId) ? workspace.activeMapId : (maps[0]?.id || null);
-      App.state.layout = workspace.layout || {};
+      App.state.layout = {};
       App.state.workspaceMetadata = metadata;
     }
     App.bus.emit('storage:restored', { workspace, settings, state: App.state });

@@ -24,12 +24,13 @@
       const cells=Array.from({length:+rows.value},(_,i)=>draft[i].slice(0,+cols.value));
       if(n&&n.cells.some((row,i)=>row.some((v,j)=>v&&cells[i]?.[j]===undefined))&&!confirm('Eliminare le celle compilate fuori dalla nuova tabella?'))return false;
       const text=cells.flat().filter(Boolean).join(' · ')||'Tabella';
-      if(n)N.change(()=>Object.assign(n,{cells,text}));
+      if(text.length>App.security.SECURITY_LIMITS.maxTextLength){App.security.warn('Troppo testo nella tabella. Dividila in due tabelle.');return false;}
+      if(n)return N.change(()=>Object.assign(n,{cells,text}));
       else{
         const r=svg.getBoundingClientRect(),p=E.toWorld(r.left+r.width/2,r.top+r.height/2);
         const width=+cols.value*120,height=+rows.value*48;
         n=App.model.createNode({x:p.x-width/2,y:p.y-height/2,width,height,shape:'rectangle',cells,text});
-        N.change(m=>m.nodes.push(n));E.select('node',n.id,false);
+        if(N.change(m=>m.nodes.push(n))===false)return false;E.select('node',n.id,false);
         if(width*E.getViewport().zoom>r.width-80||height*E.getViewport().zoom>r.height-100)E.fitToContent();
       }
     });
@@ -68,11 +69,24 @@
       <div class="content"><section>Immagine<img hidden alt="Anteprima"><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Scegli immagine">
       <input name="scale" type="range" min="32" max="480" aria-label="Dimensione immagine"><button type="button">Rimuovi</button></section>
       <label>Titolo<textarea name="heading" rows="4"></textarea></label></div>
-      <label>Approfondimento<textarea name="notes" rows="4"></textarea></label>`,()=>{
+      <label>Approfondimento<textarea name="notes" rows="4"></textarea></label>
+      <label>Link facoltativo <input type="text" name="url" maxlength="2048"></label>
+      <button type="button" class="open-link">Apri link</button>`,()=>{
       if(N.active()!==m||!m.nodes.includes(n))return;
-      N.change(()=>Object.assign(n,draft,{font:font.value,fontSize:+size.value,align:align.value,imageSize:+scale.value,text:heading.value,notes:notes.value}));
+      const raw=f.elements.url.value.trim(),url=App.security.sanitizeUrl(raw);
+      if(raw&&!url){App.security.warn('Usa un indirizzo HTTP, HTTPS o mailto valido.');return false;}
+      if(raw||n.url)draft.url=url||'';
+      return N.change(()=>Object.assign(n,draft,{font:font.value,fontSize:+size.value,align:align.value,imageSize:+scale.value,text:heading.value,notes:notes.value}));
     });
     const {heading,notes,size,font,align,scale,ink}=f.elements;
+    f.elements.url.value=n.url||'';
+    f.querySelector('.open-link').onclick=()=>{
+      const url=App.security.sanitizeUrl(f.elements.url.value.trim());
+      if(!url)return App.security.warn('Link non valido.');
+      const a=document.createElement('a');a.href=url;
+      if(/^https?:/.test(url)){a.target='_blank';a.rel='noopener noreferrer';}
+      a.click();
+    };
     heading.value=n.text;notes.value=n.notes??n.note??'';size.value=n.fontSize||16;
     font.value=n.font||'sans-serif';if(!font.value)font.selectedIndex=0;
     align.value=n.align||'center';scale.value=n.imageSize||96;ink.value=n.textColor||'#172033';
@@ -92,6 +106,7 @@
       const submit=f.querySelector('[type=submit]'),error=f.querySelector('p');
       submit.disabled=file.disabled=remove.disabled=true;error.textContent='';
       try{
+        if(imgFile.size>App.security.SECURITY_LIMITS.maxFileSizeBytes){error.textContent='Immagine oltre 32 MiB.';return;}
         if(!/^image\/(png|jpeg|webp)$/.test(imgFile.type))throw Error();
         const pic=new Image(),url=URL.createObjectURL(imgFile);
         try{pic.src=url;await pic.decode();}finally{URL.revokeObjectURL(url);}

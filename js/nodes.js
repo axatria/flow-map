@@ -68,6 +68,12 @@
   }
   function notify(m,patch) { App.bus.emit('map:changed', m, patch); }
   function commit(m, before) {
+    try {
+      const safe=App.security.cleanMap(m);
+      m.title=safe.title;
+      if(safe.areas)m.areas=safe.areas;
+      for(const key of ['nodes','edges'])safe[key].forEach((value,i)=>Object.assign(m[key][i],value));
+    } catch(e) { restore(m,before); App.security.warn(e.message); App.editor.render?.(); return false; }
     const patch = difference(before,m);
     if (!Object.keys(patch).length) return;
     const h = stack(m);
@@ -82,7 +88,7 @@
     if (!writable(m)) return;
     const before = snapshot(m);
     fn(m);
-    commit(m,before);
+    return commit(m,before);
   }
   function undo(redo = false) {
     const m = active();
@@ -96,7 +102,7 @@
     notify(m,inverse);
     properties();
   }
-  function create(x, y) { const m = active(); if (!writable(m)) return; const p = App.editor.snapPoint({x, y}), n = App.model.createNode({x:p.x, y:p.y, text:'Nuovo nodo'}); change(map => map.nodes.push(n)); App.editor.select('node', n.id, false); return n; }
+  function create(x, y) { const m = active(); if (!writable(m)) return; const p = App.editor.snapPoint({x, y}), n = App.model.createNode({x:p.x, y:p.y, text:'Nuovo nodo'}); if(change(map => map.nodes.push(n))===false)return null; App.editor.select('node', n.id, false); return n; }
   function editText(id, type = 'node', initial) {
     const m = active(), item = m && (type === 'node' ? m.nodes : m.edges).find(n => n.id === id); if (!writable(m) || !item || editor) return;
     if(item.cells) return;

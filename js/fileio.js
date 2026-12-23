@@ -4,13 +4,22 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const date = () => new Date().toISOString().slice(0, 10);
   const safeName = title => (title || 'mappa').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim().slice(0, 100) || 'mappa';
+  let noticeTimer;
   function notice(message, error = false) {
     const el = $('file-notice'); el.setAttribute('aria-live', error ? 'assertive' : 'polite');
     el.setAttribute('role', error ? 'alert' : 'status');
     el.hidden = false; el.textContent = message + (error ? ' Controlla il file e i permessi, poi riprova.' : '');
+    if(el.append){
+      clearTimeout(noticeTimer);
+      const close=document.createElement('button');close.type='button';close.textContent='Chiudi';
+      close.onclick=()=>{el.hidden=true;};el.append(close);
+      if(!error&&!message.includes('Sola lettura'))noticeTimer=setTimeout(()=>{el.hidden=true;},5000);
+    }
   }
   async function download(data, filename, extension) {
-    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+    filename=App.security.validateFileName(filename,extension);
+    if(blob.size>App.security.SECURITY_LIMITS.maxFileSizeBytes)throw Error('File oltre 32 MiB. Esporta le mappe separatamente.');
     if (typeof window.showSaveFilePicker === 'function') {
       try {
         const handle = await window.showSaveFilePicker({suggestedName:filename, types:[{description:'File Flow Map', accept:{'application/json':[extension]}}]});
@@ -37,7 +46,19 @@
       dialog.showModal();
     });
   }
-  async function openMap(map) {
+  const S=App.security;
+  async function readFile(file){
+    if(!Number.isSafeInteger(file.size)||file.size>S.SECURITY_LIMITS.maxFileSizeBytes)throw Error('Dimensione massima 32 MiB.');
+    const text=await file.text();
+    try{return JSON.parse(text)}catch{throw Error('File JSON non valido.')}
+  }
+  function reportList(){
+    const issues=[];
+    return {add(s){if(issues.length<20)issues.push(s);else if(issues.length===20)issues.push('Altre anomalie omesse.')},
+      get summary(){return issues.length?' Sola lettura. '+issues.join(' · '):''}};
+  }
+  async function openMap(map,review=false) {
+    if(review)map={...map,id:App.utils.uuid()};
     let existing = App.workspace.find(map.id), mode = 'new';
     if (existing) {
       mode = await choice($('import-dialog'), `La mappa “${map.title}” è già aperta. Come vuoi procedere?`);
@@ -59,22 +80,23 @@
         return existing;
       }
       map = clone(map); map.id = App.utils.uuid();
-      if (mode === 'duplicate') map.title += ' (copia)';
+      if (mode === 'duplicate') map.title = map.title.slice(0,172)+' (copia)';
     }
     // Scrive prima dell'apertura: la sincronizzazione non deve ripristinare
     // una vecchia versione eventualmente presente nell'archivio locale.
     await App.storage.saveMap(map, true);
     App.state.maps.push(map);
     const info = App.workspace.ensure(map);
-    if (mode === 'readonly') info.readOnly = true;
+    if (review || mode === 'readonly') info.readOnly = true;
     App.state.activeMapId = map.id; App.bus.emit('workspace:changed');
     return map;
   }
   async function importMapFile(file) {
     try {
-      const map = App.model.deserializeMap(await file.text());
-      const opened = await openMap(map);
-      if (opened) notice(`Mappa “${opened.title}” importata.`);
+      const issues=reportList();
+      const map=App.model.deserializeMap(await readFile(file),issues.add);
+      const opened=await openMap(map,!!issues.summary);
+      if (opened) notice(`Mappa “${opened.title}” importata.`+issues.summary);
       return opened;
     } catch (error) { notice('Importazione non riuscita: ' + (error.message || 'file non leggibile.'), true); return null; }
   }
@@ -87,20 +109,31 @@
   }
   async function importWorkspaceFile(file) {
     try {
-      let data;
-      try { data = JSON.parse(await file.text()); } catch (_) { throw new Error('Backup corrotto: JSON non valido.'); }
+      const data=await readFile(file),issues=reportList();
+      S.inspect(data);
       if (!data || data.app !== 'mappe-webapp-workspace' || data.formatVersion !== '1.0') throw new Error('Formato o versione del backup non supportati.');
       if (!Array.isArray(data.maps) || !data.preferences || typeof data.preferences !== 'object' || Array.isArray(data.preferences) || (data.layout !== undefined && (!data.layout || typeof data.layout !== 'object' || Array.isArray(data.layout)))) throw new Error('Backup incompleto o corrotto.');
-      const maps = data.maps.map(item => App.model.deserializeMap(item));
+      if(data.maps.length>500||data.maps.reduce((n,f)=>n+(f?.map?.nodes?.length||0),0)>S.SECURITY_LIMITS.maxNodesImport)throw Error('Backup troppo grande.');
+      if(!Number.isFinite(Date.parse(data.exportedAt))||data.activeMapId!=null&&!S.sanitizeId(data.activeMapId))throw Error('Metadati backup non validi.');
+      for(const k of Object.keys(data))if(!['app','formatVersion','exportedAt','maps','metadata','activeMapId','preferences','layout'].includes(k))issues.add('Campo extra nel backup.');
+      if(Object.keys(data.layout||{}).length)issues.add('Layout non riconosciuto.');
+      data.layout={};
+      data.preferences=S.preferences(data.preferences,issues.add);
+      if(!S.isPlainObject(data.metadata||{}))throw Error('Metadati non validi.');
+      for(const [key,value] of Object.entries(data.metadata||{})){
+        if(!S.sanitizeId(key)||!S.isPlainObject(value))throw Error('Scheda non valida.');
+        for(const k of Object.keys(value))if(!['pinned','readOnly'].includes(k)||typeof value[k]!=='boolean')issues.add('Preferenza scheda scartata.');
+      }
+      const maps=data.maps.map(item=>App.model.deserializeMap(item,issues.add));
       if (new Set(maps.map(m => m.id)).size !== maps.length) throw new Error('Il backup contiene ID di mappe duplicati.');
       const opened = [];
       for (const map of maps) {
-        const result = await openMap(map);
+        const result = await openMap(map,!!issues.summary||data.metadata?.[map.id]?.readOnly===true);
         if (result) {
           const saved = data.metadata?.[map.id];
           if (saved && typeof saved === 'object') {
-            const info = App.workspace.ensure(result); info.pinned = !!saved.pinned;
-            if (saved.readOnly) info.readOnly = true;
+            const info = App.workspace.ensure(result); info.pinned = saved.pinned===true;
+            if (saved.readOnly===true) info.readOnly = true;
           }
           opened.push({original:map.id, map:result});
         }
@@ -111,7 +144,7 @@
       const active = opened.find(item => item.original === data.activeMapId);
       if (active) App.state.activeMapId = active.map.id;
       App.bus.emit('workspace:changed');
-      notice(`Backup importato: ${opened.length} di ${maps.length} mappe aperte.`);
+      notice(`Backup importato: ${opened.length} di ${maps.length} mappe aperte.`+issues.summary);
       return opened.map(item => item.map);
     } catch (error) { notice('Importazione backup non riuscita: ' + (error.message || 'file non leggibile.'), true); return null; }
   }
