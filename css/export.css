@@ -1,0 +1,24 @@
+#export-as, #export-dialog select {
+  color: var(--text); background: var(--surface); padding: .4rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+#export-dialog {
+  width: min(44rem, 94vw); max-height: 92vh; padding: 1.3rem;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 1rem; box-shadow: 0 16px 70px #0003;
+}
+#export-dialog::backdrop { background: #101c3580; }
+.export-fields {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 11rem),1fr));
+  gap: .75rem; align-items: end; margin: 1rem 0;
+}
+.export-fields select { display: block; width: 100%; }
+.export-fields label { min-width: 0; font-size: .92rem; }
+.export-preview {
+  background: repeating-conic-gradient(#e9edf3 0 25%,white 0 50%) 0 0/20px 20px;
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+}
+.export-preview img { display: block; width: 100%; height: min(34vh, 20rem); object-fit: contain; }
+#export-dialog p { margin: .75rem 0; color: var(--muted); overflow-wrap: anywhere; }
+#export-dialog footer { display: flex; justify-content: flex-end; gap: .65rem; }
+#export-download { color: white; background: #2456bd; }

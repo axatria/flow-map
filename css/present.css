@@ -1,0 +1,86 @@
+#present-start, .present-controls button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 44px; min-width: 44px; padding: 0 .8rem; cursor: pointer;
+  border: 1px solid transparent; border-radius: .6rem; font-weight: 600; font-size: .925rem;
+}
+#present-start svg, .present-controls svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8;
+}
+#present-start, .present-controls [data-action="next"] { background: #2154be; color: white; }
+#present-start:hover, .present-controls [data-action="next"]:enabled:hover { background: #153f9d; }
+html:has(.presentation[open]) { overflow: hidden; }
+.presentation {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  padding: 0; margin: 0; border: 0; overflow: hidden; background: var(--bg); color: var(--text);
+}
+.presentation[open] { display: flex; flex-direction: column; }
+.presentation::backdrop { background: var(--bg); }
+.presentation [hidden] { display: none; }
+.present-body { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.present-stage { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.present-stage > svg { display: block; width: 100%; height: 100%; touch-action: pinch-zoom; user-select: none; }
+.present-stage .editor-node, .present-stage .editor-edge { transition: opacity .2s ease; }
+.present-stage .editor-edge { pointer-events: none; }
+.present-stage .present-future { opacity: .24; }
+.present-stage .present-hidden { visibility: hidden; pointer-events: none; }
+.present-stage .present-current > :first-child { stroke: var(--accent) !important; stroke-width: 4px !important; }
+.present-stage .present-current .edge-line { stroke: var(--accent); stroke-width: 3px; }
+.present-stage .editor-node:focus-visible { outline-offset: 6px; }
+.present-stage .map-area text { fill: var(--muted); }
+.present-controls {
+  position: relative; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: .8rem clamp(.8rem, 2vw, 2rem) max(.8rem, env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--border);
+}
+.present-controls::before {
+  content: ""; position: absolute; inset: -2px auto auto 0; height: 3px;
+  width: var(--progress, 0%); background: var(--accent);
+}
+.present-label { flex: 1; min-width: 0; display: flex; gap: .8rem; align-items: center; }
+.present-label span { white-space: nowrap; color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 650; }
+.present-label strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.present-nav, .present-tools { display: flex; gap: .3rem; }
+.present-tools { border-inline: 1px solid var(--border); padding-inline: .85rem; }
+.present-controls button { background: transparent; color: var(--text); }
+.present-controls button:enabled:hover { background: var(--bg); }
+.present-controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--bg); }
+.present-controls button:disabled { cursor: default; }
+.present-controls [data-action="prev"] { border-color: var(--border); }
+.present-timer {
+  position: absolute; top: max(1rem,env(safe-area-inset-top)); right: 1rem;
+  padding: .4rem .8rem; border-radius: .5rem; pointer-events: none;
+  font-variant-numeric: tabular-nums; font-weight: 600; background: #162642; color: #fff;
+}
+.present-notes {
+  width: clamp(16rem, 25vw, 26rem); background: var(--surface); overflow: auto;
+  padding: 1.5rem; border-left: 1px solid var(--border); overflow-wrap: anywhere;
+}
+.present-notes h2 { font-size: .9rem; color: var(--accent); margin-bottom: .85rem; }
+.present-notes p { white-space: pre-wrap; font-size: 1.125rem; line-height: 1.6; }
+.presentation:has(.present-timer:not([hidden])) .present-notes { padding-top: 4.25rem; }
+@media (max-width: 1060px) {
+  .present-tools span { display: none; }
+  .present-controls button { padding-inline: .6rem; }
+}
+@media (max-width: 760px) {
+  .present-body { flex-direction: column; }
+  .presentation .present-body .present-notes { width: 100%; height: 30%; padding: .85rem; border: 0; border-top: 1px solid var(--border); }
+  .present-notes h2 { margin-bottom: .25rem; }
+  .present-notes p { font-size: 1rem; }
+  .present-label { flex: 0 0 100%; justify-content: center; font-size: .9rem; }
+  .present-controls { gap: .35rem; padding: .5rem .3rem max(.5rem, env(safe-area-inset-bottom)); justify-content: space-evenly; }
+  .present-controls button span { display: none; }
+  .present-nav, .present-tools { gap: .12rem; padding: 0; border: 0; }
+}
+@media (max-width: 360px) {
+  .present-nav, .present-tools, .present-controls { column-gap: 0; }
+}
+@media (max-height: 460px) and (min-width: 570px) {
+  .present-label { flex: 1; }
+  .present-body { flex-direction: row; }
+  .presentation .present-body .present-notes { width: 36%; height: auto; padding-top: 3.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .present-stage .editor-node, .present-stage .editor-edge { transition: none; }
+}

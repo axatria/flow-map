@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const mode = localStorage.getItem('flow-theme') || 'light';
+      document.documentElement.dataset.theme = mode === 'system' ?
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
+    } catch { document.documentElement.dataset.theme = 'light'; }
+  </script>
+  <title>Flow Map</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/present.css">
+  <script defer src="js/main.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/model.js"></script>
+  <script defer src="js/model.test.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/events.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/nodes.js"></script>
+  <script defer src="js/edges.js"></script>
+  <script defer src="js/layouts.js"></script>
+  <script defer src="js/layouts.test.js"></script>
+  <script defer src="js/workspace.js"></script>
+  <script defer src="js/tabs.js"></script>
+  <script defer src="js/sync.js"></script>
+  <script defer src="js/fileio.js"></script>
+  <script defer src="js/present-view.js"></script>
+  <script defer src="js/present.js"></script>
+  <link rel="stylesheet" href="css/export.css">
+  <script defer src="js/export.js"></script>
+  <link rel="stylesheet" href="css/a11y.css">
+  <link rel="stylesheet" href="css/touch.css">
+  <script defer src="js/a11y.js"></script>
+  <script defer src="js/touch.js"></script>
+  <script defer src="js/compose.js"></script>
+  <script defer src="js/tests.js"></script>
+  <link rel="stylesheet" href="css/studio.css">
+  <script defer src="js/studio.js"></script>
+</head>
+<body>
+  <a class="skip" href="#canvas">Vai alla mappa</a>
+  <p class="sr-only" id="canvas-help">Frecce per selezionare i nodi, Pagina su e giù per le relazioni. Invio modifica, Esc annulla, Tab esce. Digita per sostituire il titolo.</p>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="selection-live"></div>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="map-live"></div>
+  <div role="alert" id="action-error"></div>
+  <dialog class="modal" id="settings" aria-labelledby="settings-heading">
+    <form method="dialog">
+      <h2 id="settings-heading">Aspetto e accessibilità</h2><label><input type="checkbox" name="minimap" checked> Mostra minimappa</label><label>Tema<select name="theme"><option value="light">Chiaro</option><option value="dark">Scuro</option><option value="system">Sistema</option></select></label>
+      <label><input name="contrast" type="checkbox"> Alto contrasto</label>
+      <label><input name="palette" type="checkbox"> Palette colori accessibile</label>
+      <label>Carattere<select name="font">
+        <option value="system">Predefinito</option>
+        <option value="readable">Font ad alta leggibilità</option>
+        <option value="dyslexia">Font per dislessia</option>
+      </select></label>
+      <label>Dimensione testo<select name="size">
+        <option value="small">Piccola</option><option value="medium" selected>Media</option><option value="large">Grande</option>
+      </select></label>
+      <label>Spaziatura<select name="spacing">
+        <option value="normal">Normale</option><option value="wide">Ampia</option><option value="wider">Molto ampia</option>
+      </select></label>
+      <label><input name="reduce" type="checkbox"> Riduci animazioni</label>
+      <p>Le modifiche si salvano automaticamente su questo dispositivo. Il contrasto ha priorità sui colori della palette.</p>
+      <p role="alert" id="settings-error"></p>
+      <button class="button">Chiudi</button>
+    </form>
+  </dialog>
+  <dialog id="compose" aria-labelledby="compose-title">  </dialog>
+  <div id="storage-notice" role="alert" hidden></div>
+  <div id="app">
+    <header class="topbar" aria-label="Comandi principali"><button id="mobile-menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false">Menu</button><strong>Flow Map</strong><button type="button" id="mobile-title" aria-controls="left-panel" aria-live="polite" title="Mappe aperte">Mappa</button>
+      <div id="mobile-history">
+        <button type="button" data-touch="undo" aria-label="Annulla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 10l6 6M4 10h11a5 5 0 010 10h-4"/></svg></button>
+        <button type="button" data-touch="redo" aria-label="Ripeti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l6 6-6 6M20 10H9a5 5 0 000 10h4"/></svg></button>
+      </div><div id="mobile-menu" class="topbar-menu"><button id="left-toggle" type="button" aria-controls="left-panel" aria-expanded="false">Mappe aperte</button><button id="right-toggle" type="button" aria-controls="right-panel" aria-expanded="false">Stile</button><button id="simple-toggle" type="button" aria-pressed="true">Modalità semplificata: attiva</button>
+      <button id="settings-open" class="button" aria-label="Impostazioni, Accessibilità" aria-controls="settings" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> Impostazioni</button>
+      <span id="active-map-info"></span><button id="save-map" type="button">Salva mappa</button><button id="export-map" type="button">Esporta .mappa</button>
+      <select id="export-as" aria-label="Esporta come">
+        <option value="">Esporta come</option>
+        <option>PDF</option><option>PNG</option><option>SVG</option>
+      </select><button id="open-file" type="button">Apri file</button><button id="backup-workspace" type="button">Backup workspace</button><input id="file-input" type="file" hidden><label class="canvas-search">Cerca nella mappa <input id="canvas-search" type="search" placeholder="Testo, note o tag" aria-describedby="search-status"></label><span id="search-status" role="status" aria-live="polite"></span></div><button id="present-start" type="button" aria-haspopup="dialog" aria-controls="presentation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v5m-4 0h8M10 8l4 2-4 2z"/></svg>Presenta</button></header>
+    <aside id="left-panel" class="sidebar sidebar--left" aria-label="Pannello strumenti"><button class="panel-close" type="button" data-close-panel>Chiudi pannello</button><div hidden><button id="new-node" type="button">Nuovo nodo</button><button id="undo" type="button">Annulla</button><button id="redo" type="button">Ripeti</button><button id="new-map" type="button">Nuova mappa</button></div><h2>Mappe aperte</h2><label>Cerca <input id="map-filter" type="search"></label><ul id="map-list"></ul><h2>Mappe aperte in altre schede</h2><ul id="remote-maps"></ul></aside>
+    <section class="canvas-area"><nav id="map-tabs" role="tablist" aria-label="Schede delle mappe"></nav>
+      <div id="sync-banner" role="status" hidden>
+        <span id="sync-message"></span>
+        <button id="sync-force">Forza modifica</button>
+        <button id="sync-reload">Ricarica dall'ultima versione</button>
+        <button id="sync-copy">Duplica mappa</button>
+      </div>
+      <main id="map-panel" role="tabpanel" class="canvas" aria-label="Area della mappa">
+      <svg id="canvas" tabindex="0" role="application" aria-describedby="canvas-help" aria-label="Editor della mappa">
+        <defs>
+          <pattern id="grid-pattern" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".8"/><circle cx="6" cy="18" r=".8"/><circle cx="18" cy="6" r=".8"/><circle cx="18" cy="18" r=".8"/></pattern>
+          <marker id="editor-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker>
+          <marker id="editor-arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="context-stroke"/></marker>
+        </defs>
+        <g id="viewport"><g id="grid"><rect id="grid-rect" fill="url(#grid-pattern)" pointer-events="none"/></g><g id="edges"></g><g id="nodes"></g><g id="overlay" pointer-events="none"></g></g>
+      </svg>
+      <svg id="minimap" aria-label="Minimappa: clicca per centrare la vista" role="img" preserveAspectRatio="xMidYMid meet"><g id="minimap-nodes"></g><rect id="minimap-view" class="minimap-viewport" vector-effect="non-scaling-stroke"/></svg>
+    </main></section>
+    <aside id="right-panel" class="sidebar sidebar--right" aria-label="Pannello proprietà">
+      <form hidden id="layout-form" class="property-fields" aria-labelledby="layout-heading">
+        <h2 id="layout-heading">Layout</h2>
+        <label>Tipo
+          <select name="layout">
+            <option value="free">Libero</option>
+            <option value="radial">Radiale</option>
+            <option value="hierarchical">Gerarchico</option>
+            <option value="tree">Albero</option>
+            <option value="timeline">Linea temporale</option>
+            <option value="comparison">Confronto</option>
+          </select>
+        </label>
+        <label>Spaziatura (px)<input name="spacing" type="number" min="12" max="600" value="40" required></label>
+        <label>Direzione<select name="direction">
+          <option value="vertical">Verticale</option>
+          <option value="horizontal">Orizzontale</option>
+        </select></label>
+        <label>Colonne<input name="columns" type="number" min="2" max="100" value="2" required></label>
+        <button type="submit">Applica</button>
+        <output aria-live="polite"></output>
+      </form>
+      <button class="panel-close" type="button" data-close-panel>Chiudi pannello</button><h2>Stile</h2><div id="properties">Seleziona un nodo o una relazione.</div></aside>
+    <nav id="touch-toolbar" aria-label="Strumenti rapidi">
+      <button type="button" data-touch="node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 12h8M12 8v8"/></svg>Nodo</button>
+      <button type="button" data-touch="edge" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4q5 0 5 5v4q0 5 5 5h4m-4-4 4 4-4 4"/></svg>Collega</button>
+      <button type="button" data-touch="table"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></svg>Tabella</button>
+      <button type="button" data-touch="style" aria-controls="right-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l9 9M3 13l9-9 8 8-9 8zM3 22h18M20 15l-1 3h2z"/></svg>Stile</button>
+      <button type="button" data-touch="fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="8" y="8" width="8" height="8" rx="2"/></svg>Inquadra</button>
+    </nav>
+    <div id="touch-status" role="status" aria-live="polite"></div><footer class="bottombar">Flow Map</footer>
+  </div>
+  <dialog id="close-dialog" aria-labelledby="close-message"><form method="dialog"><p id="close-message"></p><div class="close-actions"><button value="save">Salva</button><button value="discard">Non salvare</button><button value="cancel" autofocus>Annulla</button></div></form></dialog>
+  <dialog id="import-dialog" aria-labelledby="import-message"><form method="dialog"><p id="import-message"></p><div class="close-actions"><button value="duplicate">Duplica</button><button value="replace">Sostituisci</button><button value="readonly">Apri in sola lettura</button><button value="cancel" autofocus>Annulla</button></div></form></dialog>
+  <dialog id="backup-dialog" aria-labelledby="backup-title"><form method="dialog"><p id="backup-title">Backup del workspace</p><div class="close-actions"><button value="export">Esporta backup</button><button value="import">Importa backup</button><button value="cancel" autofocus>Annulla</button></div></form></dialog>
+  <div id="file-notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="presentation" class="presentation" aria-label="Modalità presentazione">
+    <div class="present-body">
+      <div class="present-stage"></div>
+      <aside class="present-notes" aria-labelledby="notes-heading" hidden tabindex="0">
+        <h2 id="notes-heading">Note del presentatore</h2>
+        <p></p>
+      </aside>
+    </div>
+    <div class="present-timer" role="timer" aria-label="Tempo trascorso" hidden>00:00</div>
+    <div class="present-controls" role="group" aria-label="Comandi della presentazione">
+      <div class="present-label" role="status" aria-atomic="true"><span></span><strong></strong></div>
+      <div class="present-nav">
+        <button type="button" data-action="prev" title="Indietro (← o Pagina su)" aria-label="Indietro">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </button>
+        <button type="button" data-action="next" title="Avanti (→ o Pagina giù)" aria-label="Avanti">
+          <span>Avanti</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="present-tools">
+        <button type="button" data-action="order" aria-pressed="false" aria-label="Ordine personalizzato" title="Usa il campo Ordine di ciascun nodo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16m-3-3 3 3 3-3M11 6h10M11 12h7m-7 6h4"/></svg><span>Ordine</span>
+        </button>
+        <button type="button" data-action="hide" aria-pressed="false" aria-label="Nascondi rami futuri" title="Nascondi rami futuri (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 5a10 10 0 0 1 3-.5C18 4.5 22 12 22 12a21 21 0 0 1-3 4M6 7a21 21 0 0 0-4 5s4 7.5 10 7.5q2 0 4-1M10 10a3 3 0 0 0 4 4"/></svg><span>Nascondi rami</span>
+        </button>
+        <button type="button" data-action="notes" aria-pressed="false" aria-label="Note del presentatore" title="Note del presentatore (N)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v13l-5 5H4zM15 21v-5h5M8 8h8m-8 4h5"/></svg><span>Note</span>
+        </button>
+        <button type="button" data-action="timer" aria-pressed="false" aria-label="Timer" title="Avvia o sospendi il timer (T)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m0 4v4l3 2m3-8 2-2"/></svg><span>Timer</span>
+        </button>
+      </div>
+      <button type="button" data-action="exit" title="Esci (Esc)" aria-label="Esci">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg><span>Esci</span>
+      </button>
+    </div>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-heading">
+    <h2 id="export-heading">Esporta come <span></span></h2>
+    <div class="export-fields">
+      <label>Mappa<select id="export-source"></select></label>
+      <label>Sfondo<select id="export-background"></select></label>
+      <label data-for="png">Scala<select id="export-scale">
+        <option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option>
+      </select></label>
+      <label data-for="pdf">Carta<select id="export-paper"><option>A4</option><option>A3</option></select></label>
+      <label data-for="pdf">Orientamento<select id="export-orientation">
+        <option value="landscape">Orizzontale</option><option value="portrait">Verticale</option>
+      </select></label>
+      <label data-for="pdf">Pagine<select id="export-pages">
+        <option value="single">Adatta a una pagina</option><option value="auto">Più pagine (scala originale)</option>
+      </select></label>
+      <label data-for="pdf"><input id="export-title" type="checkbox" checked> Titolo</label>
+      <label data-for="pdf"><input id="export-meta" type="checkbox" checked> Metadati</label>
+    </div>
+    <div class="export-preview"><img alt="Anteprima della mappa completa"></div>
+    <p role="status"></p>
+    <footer><button class="button" id="export-cancel">Annulla</button>
+      <button class="button" id="export-download">Scarica</button></footer>
+  </dialog>
+</body>
+</html>

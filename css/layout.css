@@ -1,0 +1,40 @@
+#app {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(11rem, 15rem);
+  grid-template-rows: auto minmax(24rem, 1fr) auto;
+  grid-template-areas: "top top top" "left canvas right" "bottom bottom bottom";
+}
+.topbar { grid-area: top; }
+.sidebar--left { grid-area: left; border-right: 1px solid var(--border); }
+.canvas-area { grid-area: canvas; min-width: 0; display: flex; flex-direction: column; }
+.canvas { flex: 1; min-width: 0; padding: 1.5rem; color: var(--muted); }
+.sidebar--right { grid-area: right; border-left: 1px solid var(--border); }
+.bottombar { grid-area: bottom; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--muted); }
+.topbar, .sidebar, .bottombar { background: var(--surface); padding: 1rem; }
+.topbar { border-bottom: 1px solid var(--border); }
+.sidebar h2 { font-size: 1rem; }
+@media (max-width: 700px) {
+  #app { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(18rem, 1fr) auto auto; grid-template-areas: "top top" "canvas canvas" "left right" "bottom bottom"; }
+  .sidebar { border-top: 1px solid var(--border); }
+  .sidebar--left { border-right: 1px solid var(--border); }
+  .sidebar--right { border-left: 0; }
+}
+.canvas { position: relative; padding: 0; overflow: hidden; min-height: 24rem; }
+#canvas { display: block; width: 100%; height: 100%; min-height: 24rem; touch-action: none; cursor: grab; }
+#canvas:active, #canvas.is-panning { cursor: grabbing; }
+#minimap { position: absolute; right: 1rem; bottom: 1rem; width: 160px; height: 110px; background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; cursor: crosshair; touch-action: none; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.canvas-search { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#search-status { font-size: .85rem; color: var(--muted); }
+
+#map-tabs { display:flex; overflow-x:auto; gap:.25rem; padding:.35rem; background:var(--surface); border-bottom:1px solid var(--border); }
+.map-tab { display:flex; white-space:nowrap; border:1px solid var(--border); border-radius:.4rem; }
+.map-tab.is-active { outline:2px solid #4777d2; }
+.map-tab button { border:0; }
+#map-list { list-style:none; padding:0; }
+.map-list-row { display:flex; align-items:center; }
+.map-list-row button { padding:.3rem; }
+.map-list-row button:first-child { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.close-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
+#active-map-info { font-size:.85rem; }

@@ -1,0 +1,121 @@
+{
+  "formatVersion": "1.0",
+  "app": "mappe-webapp",
+  "exportedAt": "2026-12-20T19:02:59.372Z",
+  "checksum": "1e6c9f72",
+  "map": {
+    "id": "4e106e2e-fe3f-4e8e-95f8-113b4db04eb1",
+    "title": "Reti di computer",
+    "nodes": [
+      {
+        "id": "rete",
+        "type": "text",
+        "text": "Reti di computer",
+        "x": 288,
+        "y": 25,
+        "shape": "rounded",
+        "color": "#BEDAFF",
+        "order": 1,
+        "notes": "Una rete permette a più dispositivi di scambiarsi dati. Presenta prima la rete di casa, poi il collegamento verso Internet.",
+        "width": 192,
+        "height": 62,
+        "fontSize": 18,
+        "borderColor": "#4D6480"
+      },
+      {
+        "id": "lan",
+        "type": "text",
+        "text": "LAN",
+        "x": 94,
+        "y": 170,
+        "shape": "rounded",
+        "color": "#ABEAD7",
+        "order": 2,
+        "notes": "Chiedi quali dispositivi sono connessi alla stessa rete della classe.",
+        "width": 192,
+        "height": 62,
+        "fontSize": 18,
+        "borderColor": "#4D6480"
+      },
+      {
+        "id": "wan",
+        "type": "text",
+        "text": "WAN",
+        "x": 482,
+        "y": 170,
+        "shape": "rounded",
+        "color": "#FFDAA5",
+        "order": 4,
+        "notes": "Una WAN collega reti anche molto distanti tra loro.",
+        "width": 192,
+        "height": 62,
+        "fontSize": 18,
+        "borderColor": "#4D6480"
+      },
+      {
+        "id": "scuola",
+        "type": "text",
+        "text": "Rete della scuola",
+        "x": 94,
+        "y": 315,
+        "shape": "rounded",
+        "color": "#D6F4E9",
+        "order": 3,
+        "notes": "I computer del laboratorio possono condividere una stampante nella rete locale.",
+        "width": 192,
+        "height": 62,
+        "fontSize": 18,
+        "borderColor": "#4D6480"
+      },
+      {
+        "id": "sedi",
+        "type": "text",
+        "text": "Sedi distanti",
+        "x": 482,
+        "y": 315,
+        "shape": "rounded",
+        "color": "#FFECCF",
+        "order": 5,
+        "notes": "Una scuola può collegare la sede principale e una succursale tramite una rete geografica.",
+        "width": 192,
+        "height": 62,
+        "fontSize": 18,
+        "borderColor": "#4D6480"
+      }
+    ],
+    "edges": [
+      {
+        "id": "fe004c82-df67-4aa3-a341-c00bbf059ca0",
+        "type": "undirected",
+        "source": "rete",
+        "target": "lan",
+        "label": "",
+        "relationType": "hierarchical"
+      },
+      {
+        "id": "910bd46d-104d-484a-b0d2-1d63660f27b2",
+        "type": "undirected",
+        "source": "rete",
+        "target": "wan",
+        "label": "",
+        "relationType": "hierarchical"
+      },
+      {
+        "id": "bd471a03-638b-44ce-9a02-688faa981af7",
+        "type": "undirected",
+        "source": "lan",
+        "target": "scuola",
+        "label": "",
+        "relationType": "hierarchical"
+      },
+      {
+        "id": "abe05df7-bcae-4bff-abc8-fe8b78be318e",
+        "type": "undirected",
+        "source": "wan",
+        "target": "sedi",
+        "label": "",
+        "relationType": "hierarchical"
+      }
+    ]
+  }
+}
