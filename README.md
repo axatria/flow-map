@@ -42,7 +42,7 @@ Apri http://127.0.0.1:8000/ e usa sempre lo stesso indirizzo, porta e profilo pe
 - **Esporta .mappa** genera il file modificabile. Scegli la destinazione se richiesto, altrimenti controlla i download. Ripeti dopo ogni modifica da conservare.
 - Trascina il file sul canvas o usa **Apri file**. In caso di duplicato scegli Duplica, Sostituisci o sola lettura. Sostituisci cambia la versione aperta. Se il controllo di integrità fallisce, recupera una copia integra.
 - **Backup workspace** esporta le schede e le preferenze in .mappa-workspace. Prima di ripristinare un backup salva quello corrente.
-- **Esporta come** offre SVG vettoriale, PNG a scala variabile e PDF A4/A3. Il PDF usa una pagina salvo scelta esplicita di più fogli. Controlla l’anteprima e l’orientamento. Per il PDF l’app tenta di caricare jsPDF da jsDelivr e dispone di un generatore locale se il caricamento fallisce.
+- **Esporta come** offre SVG vettoriale, PNG a scala variabile e PDF A4/A3. Il PDF usa una pagina salvo scelta esplicita di più fogli. Controlla l’anteprima e l’orientamento. Il PDF viene creato interamente sul dispositivo, con una pagina immagine per foglio.
 - Due finestre dello stesso profilo e origine comunicano tramite BroadcastChannel o localStorage. Se la mappa è occupata, usa una copia per lavorare separatamente.
 
 ## Tastiera
@@ -107,3 +107,14 @@ Per confrontare una versione precedente, aggiungi come ultimo argomento il perco
 Per eseguire le prove di regressione
 
     node --test tests/*.test.cjs
+
+## Modulo 15 · Sicurezza dei dati
+
+Questa estensione si applica al progetto fino al modulo 17. Il formato resta 1.0.
+Il tema iniziale viene applicato da `js/theme-init.js`. I controlli di input, file e messaggi tra schede sono raccolti in `js/security.js`.
+La CSP consente gli script della stessa origine e gli stili in linea usati per SVG, ridimensionamento e tema. Le immagini locali e gli URL data e blob servono alle anteprime e agli export. Le connessioni di rete dell'app sono disabilitate. I link si aprono solo su richiesta. Su GitHub Pages mantieni insieme index.html, js e css con percorsi relativi.
+
+- Una mappa può contenere 3.000 nodi, 9.000 relazioni e 20.000 celle. Il limite per file è 32 MiB e un backup può avere fino a 10.000 nodi complessivi.
+- Titoli mappa fino a 180 caratteri, testo del nodo fino a 8.192, note fino a 32.768, ricerca fino a 200. I link ammettono HTTP, HTTPS e mailto. Verifica la destinazione prima di aprirla.
+- Le anomalie recuperabili producono una copia separata in sola lettura con rapporto. I file eccessivi, incompleti o con checksum errato vengono respinti. Conserva l’originale. FNV-1a serve a rilevare alterazioni accidentali e non dimostra l’autenticità del mittente.
+- Usa un profilo di prova per i controlli manuali. Prima di pubblicare confronta i risultati con le prove riportate in [TEST-sicurezza.md](TEST-sicurezza.md).
