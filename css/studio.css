@@ -180,3 +180,12 @@ input::placeholder {color:var(--muted);opacity:1}
   #compose section{grid-template-columns:1fr 1fr;align-items:center}
   #minimap{bottom:8px}
 }
+
+#file-notice:not([hidden]) {
+  position:fixed; z-index:2000; inset:auto 1rem 5rem auto;
+  width:min(30rem,calc(100vw - 2rem)); max-height:32dvh; overflow:auto;
+  padding:1rem; border:1px solid var(--border); border-radius:12px;
+  background:var(--surface); color:var(--text); box-shadow:var(--lift);
+  overflow-wrap:anywhere;
+}
+#file-notice button {display:block;margin-top:.5rem;min-height:44px}
